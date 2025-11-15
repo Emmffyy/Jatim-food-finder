@@ -1,0 +1,168 @@
+<!doctype html>
+
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Rasa Jawa Timur — Food Finder</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#fff7f0;--accent:#8b3e2f;--accent-2:#f0a500;--card:#fff;--muted:#6b6b6b}
+    *{box-sizing:border-box;font-family:Nunito,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    body{margin:0;background:linear-gradient(180deg,var(--bg),#fff);color:#222}
+    /* Javanese-inspired header */
+    header{background:linear-gradient(90deg, rgba(139,62,47,0.95), rgba(240,165,0,0.95));color:white;padding:28px 20px;display:flex;align-items:center;gap:16px}
+    .logo{display:flex;flex-direction:column}
+    .logo h1{margin:0;font-size:20px;letter-spacing:1px}
+    .logo p{margin:0;font-size:12px;opacity:0.95}
+    main{padding:20px;max-width:1100px;margin:20px auto}
+    .controls{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+    .btn{background:var(--card);border-radius:12px;padding:10px 14px;border:1px solid rgba(0,0,0,0.06);cursor:pointer}
+    .primary{background:white;border:2px solid rgba(0,0,0,0.06);box-shadow:0 8px 24px rgba(11,11,11,0.06)}
+    .search{flex:1;display:flex}
+    input[type=text]{flex:1;padding:10px;border-radius:12px;border:1px solid rgba(0,0,0,0.08);outline:none}
+    select{padding:10px;border-radius:12px;border:1px solid rgba(0,0,0,0.08)}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+    .card{background:var(--card);border-radius:14px;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,0.06);display:flex;flex-direction:column;gap:10px}
+    .food-img{height:150px;border-radius:10px;background:linear-gradient(180deg,#eee,#ddd);display:flex;align-items:center;justify-content:center;color:#999}
+    .meta{display:flex;justify-content:space-between;align-items:center}
+    .name{font-weight:700;font-size:18px}
+    .place{font-size:13px;color:var(--muted)}
+    .desc{font-size:14px;color:#333}
+    footer{padding:18px;text-align:center;color:#666}
+    .batik{position:fixed;right:0;bottom:0;opacity:0.06;width:40%;pointer-events:none}
+    @media (max-width:600px){header{padding:18px} .logo h1{font-size:16px}}
+  </style>
+</head>
+<body>
+  <header>
+    <div style="width:64px;height:64px;border-radius:12px;background:white;display:flex;align-items:center;justify-content:center;color:var(--accent);font-weight:800;font-size:22px">JT</div>
+    <div class="logo">
+      <h1>Rasa Jawa Timur</h1>
+      <p>Rekomendasi kuliner khas Jawa Timur — lokasi & pilihan manual</p>
+    </div>
+    <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+      <button class="btn" id="locBtn">Detect Lokasi</button>
+      <div class="btn" id="status">Lokasi: -</div>
+    </div>
+  </header>  <main>
+    <div class="controls">
+      <div class="search btn primary">
+        <input type="text" id="searchInput" placeholder="Cari makanan atau kota... (mis. 'pecel' atau 'Madiun')">
+        <button class="btn" id="searchBtn">Cari</button>
+      </div>
+      <select id="citySelect" class="btn">
+        <option value="">Pilih kota lain...</option>
+      </select>
+      <button class="btn" id="showAll">Tampilkan Semua</button>
+    </div><section>
+  <h2>Rekomendasi Terdekat</h2>
+  <div id="results" class="grid">
+    <!-- dynamic cards -->
+  </div>
+</section>
+
+<section style="margin-top:20px">
+  <h2>Detail & Cara Tambah Foto</h2>
+  <div class="card">
+    <p class="desc">Klik tombol pada tiap kartu untuk melihat deskripsi lengkap (asal, sejarah singkat, dan tempat asal). Untuk menambahkan foto sendiri: unggah file ke server Anda dan ganti atribut <code>image</code> dalam data makanan (lihat komentar pada kode JS).</p>
+    <p class="desc">Catatan teknis: contoh ini menggunakan Geolocation API (browser). Jika user menolak, gunakan opsi pilih kota manual.</p>
+  </div>
+</section>
+
+  </main>  <svg class="batik" viewBox="0 0 800 800" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#8b3e2f" stop-opacity="0.9"/><stop offset="1" stop-color="#f0a500" stop-opacity="0.9"/></linearGradient>
+    </defs>
+    <g transform="translate(80,80) rotate(12)">
+      <path d="M0 0c80 40 120 200 300 240s240-60 360-20 120 200 120 200H0z" fill="url(#g)"/>
+    </g>
+  </svg>  <script>
+    // Sample dataset: name, city, coords (lat,lng), short desc, history, image (placeholder)
+    const foods = [
+      {id:'pecel-madiun', name:'Nasi Pecel', city:'Madiun', lat:-7.6299, lng:111.5171, short:'Sayur rebus dengan bumbu kacang khas Jawa Timur.', image:'', history:'Pecel sudah menjadi makanan tradisional Jawa selama berabad-abad dan tersebar di berbagai daerah termasuk Madiun.'},
+      {id:'brem-madiun', name:'Brem (Tape Fermentasi)', city:'Madiun', lat:-7.633, lng:111.520, short:'Kue/olahan fermentasi beras khas Madiun, manis dan beralkohol ringan.', image:'', history:'Brem Madiun dikenal turun-temurun, berasal dari desa-desa di Madiun dan sempat menjadi kuliner khusus pada masa lalu.'},
+      {id:'lontong-kupang', name:'Lontong Kupang', city:'Surabaya (Sidoarjo area)', lat:-7.275, lng:112.795, short:'Lontong disajikan bersama kupang (kerang kecil) dan kuah gurih.', image:'', history:'Lontong kupang berasal dari komunitas pesisir dan populer di Surabaya & Sidoarjo.'},
+      {id:'bakso-malang', name:'Bakso Malang', city:'Malang', lat:-7.9819, lng:112.6265, short:'Bakso daging kenyal disajikan dengan bakwan dan tahu.', image:'', history:'Bakso Malang populer dan menjadi ikon kuliner kota Malang.'},
+      {id:'nasi-goreng-kediri', name:'Nasi Goreng Kediri (Arang)', city:'Kediri', lat:-7.8169, lng:112.0114, short:'Nasi goreng yang dimasak dengan arang untuk aroma khas.', image:'', history:'Nasi goreng jenis ini terkenal di Kediri, beberapa warung legendaris mempertahankan teknik arang.'}
+    ];
+
+    // populate city select
+    const citySelect = document.getElementById('citySelect');
+    const cities = [...new Set(foods.map(f=>f.city))];
+    cities.forEach(c=>{ const opt=document.createElement('option'); opt.value=c; opt.textContent=c; citySelect.appendChild(opt); });
+
+    // Haversine formula for distance (km)
+    function distanceKm(lat1,lon1,lat2,lon2){
+      function toRad(v){return v*Math.PI/180}
+      const R=6371; const dLat=toRad(lat2-lat1); const dLon=toRad(lon2-lon1);
+      const a=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)*Math.sin(dLon/2);
+      const c=2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+      return R*c;
+    }
+
+    const resultsEl = document.getElementById('results');
+    const statusEl = document.getElementById('status');
+
+    function renderList(list, note=''){
+      resultsEl.innerHTML='';
+      if(note){ const n=document.createElement('div'); n.className='card'; n.innerHTML=`<strong>${note}</strong>`; resultsEl.appendChild(n); }
+      list.forEach(item=>{
+        const card=document.createElement('div'); card.className='card';
+        card.innerHTML = `
+          <div class="food-img" data-id="${item.id}">${item.image?'<img src="'+item.image+'" style="width:100%;height:100%;object-fit:cover;border-radius:8px">':'Foto (unggah sendiri)'} </div>
+          <div class="meta"><div><div class="name">${item.name}</div><div class="place">${item.city}</div></div><div><strong>${item.dist?item.dist.toFixed(1)+' km':''}</strong></div></div>
+          <div class="desc">${item.short}</div>
+          <button class="btn" onclick="showDetail('${item.id}')">Lihat detail</button>
+        `;
+        resultsEl.appendChild(card);
+      });
+    }
+
+    function showDetail(id){
+      const item = foods.find(f=>f.id===id);
+      if(!item) return;
+      const w = window.open('','_blank','width=600,height=600');
+      w.document.write(`<html><head><title>${item.name}</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="font-family:Arial;padding:18px"><h2>${item.name}</h2><p><em>Asal: ${item.city}</em></p><div style="max-width:420px;margin:12px 0;">${item.image?'<img src="'+item.image+'" style="width:100%;border-radius:8px">':'<div style="width:100%;height:160px;background:#eee;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#888">(Tambah foto sendiri)</div>'}</div><p><strong>Sejarah / Asal-usul:</strong> ${item.history}</p><p><strong>Deskripsi:</strong> ${item.short}</p><p>Untuk menambahkan foto: unggah file ke hosting Anda lalu edit <code>image</code> property pada array <code>foods</code> (di file HTML ini) dengan URL gambar tersebut.</p></body></html>`);
+      w.document.close();
+    }
+
+    // detect location
+    document.getElementById('locBtn').addEventListener('click', ()=>{
+      if(!navigator.geolocation){ alert('Geolocation tidak didukung oleh browser Anda.'); return; }
+      statusEl.textContent='Mencari lokasi...';
+      navigator.geolocation.getCurrentPosition(pos=>{
+        const lat=pos.coords.latitude, lng=pos.coords.longitude;
+        statusEl.textContent=`Lokasi: ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+        // compute nearest 3
+        const withDist = foods.map(f=>({...f, dist: distanceKm(lat,lng,f.lat,f.lng)}));
+        withDist.sort((a,b)=>a.dist-b.dist);
+        renderList(withDist.slice(0,5), 'Makanan terdekat berdasarkan lokasi Anda');
+      }, err=>{
+        statusEl.textContent='Lokasi: ditolak/eror';
+        alert('Tidak bisa mengakses lokasi. Anda bisa pilih kota manual.');
+      }, {enableHighAccuracy:true, timeout:10000});
+    });
+
+    // manual city select
+    citySelect.addEventListener('change', ()=>{
+      const c = citySelect.value; if(!c) return; const list = foods.filter(f=>f.city===c); renderList(list, `Makanan populer di ${c}`);
+      statusEl.textContent=`Lokasi: ${c} (manual)`;
+    });
+
+    // search
+    document.getElementById('searchBtn').addEventListener('click', ()=>{ doSearch(); });
+    document.getElementById('searchInput').addEventListener('keydown', (e)=>{ if(e.key==='Enter') doSearch(); });
+    function doSearch(){ const q=document.getElementById('searchInput').value.toLowerCase().trim(); if(!q) return renderList(foods); const res = foods.filter(f=>f.name.toLowerCase().includes(q)||f.city.toLowerCase().includes(q)); renderList(res, `Hasil pencarian untuk "${q}"`); }
+
+    // show all
+    document.getElementById('showAll').addEventListener('click', ()=>{ renderList(foods, 'Semua makanan'); statusEl.textContent='Lokasi: daftar semua'; });
+
+    // initial render (example for Madiun if user already in Madiun -> show Madiun foods)
+    // If you want to default to Madiun (user example), uncomment the next lines:
+    // const defaultCity = 'Madiun'; renderList(foods.filter(f=>f.city===defaultCity), 'Contoh: Madiun'); statusEl.textContent='Lokasi: contoh (Madiun)';
+
+    // Expose showDetail for inline onclick
+    window.showDetail = showDetail;
+  </script></body>
+</html>
